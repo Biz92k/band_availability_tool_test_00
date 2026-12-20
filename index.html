@@ -5,15 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Prove">
-<title>Disponibilità NOP</title>
+<title>Disponibilità band</title>
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
+<meta name="theme-color" content="#eceff3">
+<script>(function(){var t;try{t=localStorage.getItem('band_tema')}catch(e){}if(!/^(chiaro|scuro|amoled)$/.test(t||''))t=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'scuro':'chiaro';document.documentElement.dataset.tema=t})()</script>
 <style>
-:root{--bg:#eceff3;--fg:#151d27;--mut:#68737f;--card:rgba(255,255,255,.8);--navbg:rgba(236,239,243,.88);--logo:.28;--line:#d9dee5;--acc:#3d4fd6;--si:#1f9d63;--fo:#d9981a;--no:#c2453d;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--fg:#e9edf2;--mut:#8f9aa7;--card:rgba(24,32,42,.8);--navbg:rgba(15,20,26,.88);--logo:.2;--line:#2b3541;--acc:#7a88ff}}
+:root{--bg:#eceff3;--fg:#151d27;--mut:#68737f;--card:rgba(255,255,255,.8);--navbg:rgba(236,239,243,.88);--logo:.28;--line:#d9dee5;--acc:#3d4fd6;--si:#1f9d63;--fo:#d9981a;--no:#c2453d;color-scheme:light}
+:root[data-tema=scuro]{--bg:#0f141a;--fg:#e9edf2;--mut:#8f9aa7;--card:rgba(24,32,42,.8);--navbg:rgba(15,20,26,.88);--logo:.2;--line:#2b3541;--acc:#7a88ff;color-scheme:dark}
+:root[data-tema=amoled]{--bg:#000;--fg:#f2f4f7;--mut:#8a94a0;--card:rgba(12,15,19,.84);--navbg:rgba(0,0,0,.92);--logo:.14;--line:#1e242c;--acc:#7a88ff;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 4px}
+header{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;padding:14px 16px 4px}
+.hd{display:flex;gap:8px}
+.sm{min-height:36px;padding:0 10px;font-size:14px}
 h1{font-size:22px;margin:0}
 body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;pointer-events:none;background:url(logo.png) center/min(100vw,640px) no-repeat;opacity:var(--logo)}
 button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
@@ -53,7 +58,7 @@ h2::first-letter{text-transform:uppercase}
 </style>
 </head>
 <body>
-<header><h1>Disponibilità NOP</h1><button id="who" hidden>Cambia utente</button></header>
+<header><h1>Disponibilità</h1><div class="hd"><button id="tema" class="sm"></button><button id="who" class="sm" hidden>Cambia utente</button></div></header>
 <nav><button data-v="io" class="on">Io</button><button data-v="utili">Date utili</button></nav>
 <main id="app">Carico…</main>
 <div id="toast"></div>
@@ -138,6 +143,10 @@ $('#app').onchange=e=>{if(e.target.id==='all'){all=e.target.checked;render()}};
 $('#who').onclick=()=>{me=null;ls('band_nome','');view='io';render()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();if(view==='utili')load()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+const TEMI={chiaro:['◐ Chiaro','#eceff3'],scuro:['◐ Scuro','#0f141a'],amoled:['◐ AMOLED','#000000']},HT=document.documentElement;
+function setT(t,save){HT.dataset.tema=t;$('#tema').textContent=TEMI[t][0];$('meta[name=theme-color]').content=TEMI[t][1];if(save)ls('band_tema',t)}
+$('#tema').onclick=()=>{const k=Object.keys(TEMI);setT(k[(k.indexOf(HT.dataset.tema)+1)%k.length],1)};
+setT(HT.dataset.tema in TEMI?HT.dataset.tema:'chiaro');
 load();
 </script>
 </body>
