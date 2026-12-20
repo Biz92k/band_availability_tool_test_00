@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prove">
+<title>Disponibilità band</title>
+<style>
+:root{--bg:#eceff3;--fg:#151d27;--mut:#68737f;--card:#fff;--line:#d9dee5;--acc:#3d4fd6;--si:#1f9d63;--fo:#d9981a;--no:#c2453d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--fg:#e9edf2;--mut:#8f9aa7;--card:#18202a;--line:#2b3541;--acc:#7a88ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 4px}
+h1{font-size:22px;margin:0}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
+nav{display:flex;gap:8px;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{flex:1;border-radius:22px}
+nav .on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{padding:0 16px 90px}
+h2{font-size:18px;margin:22px 0 8px}
+h2::first-letter{text-transform:uppercase}
+.day,.u{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.we b{color:var(--acc)}
+.st{display:flex;gap:6px}
+.st button{min-width:54px;padding:0 8px}
+.si.on{background:var(--si);border-color:var(--si);color:#fff}
+.forse.on{background:var(--fo);border-color:var(--fo);color:#1b1300}
+.no.on{background:var(--no);border-color:var(--no);color:#fff}
+.hrs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;color:var(--mut)}
+.hrs button{min-height:38px;padding:0 11px}
+.hrs .on{background:var(--acc);border-color:var(--acc);color:#fff}
+.full{width:100%;text-align:left}
+.u{border-left:6px solid var(--line)}
+.u.ok{border-left-color:var(--si)}
+.u.mid{border-left-color:var(--fo)}
+.u p{margin:4px 0 0}
+.bd{font-weight:700}
+.u.ok .bd{color:var(--si)}
+.m{color:var(--mut);font-size:14px}
+.pr{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut);font-size:14px;margin:10px 0}
+.tg{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.err{background:var(--no);color:#fff}
+</style>
+</head>
+<body>
+<header><h1>Disponibilità</h1><button id="who" hidden>Cambia utente</button></header>
+<nav><button data-v="io" class="on">Io</button><button data-v="utili">Date utili</button></nav>
+<main id="app">Carico…</main>
+<div id="toast"></div>
+<script>
+// ---- Configurazione (usata solo nella versione Firebase; con Apps Script vale CFG di Code.gs) ----
+const CFG={membri:['Claudio','Membro 2','Membro 3','Membro 4','Membro 5'],orari:['17:00','18:00','19:00','20:00','21:00'],giorni:60,
+  firebaseUrl:'',   // es. https://nome-progetto-default-rtdb.europe-west1.firebasedatabase.app
+  codice:''};       // stringa casuale, uguale a quella nelle regole di Firebase
+// ---- Backend: Apps Script se disponibile, altrimenti Firebase REST ----
+const U0="<?!= utente ?>"; // sostituito da Apps Script; su hosting statico resta com'è
+const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const run=(f,a)=>new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[f](a));
+const FB=()=>`${CFG.firebaseUrl}/b/${CFG.codice}/r`;
+const api=GAS?{load:()=>run('leggi'),save:r=>run('salva',r)}:{
+ async load(){const x=await fetch(FB()+'.json');if(!x.ok)throw 0;const j=await x.json()||{},rows=[];
+  for(const d in j)for(const k in j[d])rows.push({d,p:CFG.membri.find(m=>slug(m)===k)||k,s:j[d][k].s,o:j[d][k].o||''});
+  return{cfg:CFG,rows}},
+ async save(r){const x=await fetch(`${FB()}/${r.d}/${slug(r.p)}.json`,{method:'PUT',body:JSON.stringify(r.s?{s:r.s,o:r.o,t:Date.now()}:null)});if(!x.ok)throw 0}
+};
+// ---- Stato e utilità ----
+let cfg=CFG,map={},me=null,view='io',all=false,first=true,q=Promise.resolve(),tt;
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const days=()=>Array.from({length:cfg.giorni},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);return d});
+const fD=new Intl.DateTimeFormat('it-IT',{weekday:'short',day:'numeric',month:'short'}),fM=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'});
+const lab=s=>fD.format(new Date(s+'T12:00'));
+const get=(d,p)=>map[d+'|'+p]||{};
+const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}};
+const u0=U0[0]==='<'?new URLSearchParams(location.search).get('u')||'':U0;
+function toast(m,e){const t=$('#toast');t.textContent=m;t.className='show'+(e?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',1800)}
+// ---- Viste ----
+function row(d){const c=get(d,me),dt=new Date(d+'T12:00'),we=[0,6].includes(dt.getDay());
+ const b=(s,t)=>`<button class="${s} ${c.s===s?'on':''}" data-d="${d}" data-s="${s}">${t}</button>`;
+ return `<div class="day${we?' we':''}" id="r${d}"><div class="top"><b>${fD.format(dt)}</b><div class="st">${b('si','Sì')}${b('forse','Forse')}${b('no','No')}</div></div>`+
+  (c.s==='si'||c.s==='forse'?`<div class="hrs">dalle ${cfg.orari.map(o=>`<button class="${c.o===o?'on':''}" data-d="${d}" data-o="${o}">${o}</button>`).join('')}</div>`:'')+`</div>`}
+const pick=()=>`<h2>Chi sei?</h2>`+cfg.membri.map(m=>`<div class="day"><button class="full" data-p="${m}">${m}</button></div>`).join('');
+function io(){let m='';return days().map(x=>{const mm=fM.format(x),t=mm===m?'':`<h2>${mm}</h2>`;m=mm;return t+row(iso(x))}).join('')}
+function utili(){
+ const N=cfg.membri.length,D=days().map(iso);
+ const L=D.map(d=>{const g={si:[],forse:[],no:[],x:[]};cfg.membri.forEach(p=>g[get(d,p).s||'x'].push(p));
+  const o=[...g.si,...g.forse].map(p=>get(d,p).o).filter(Boolean).sort().pop()||'';
+  return{d,g,o,sc:g.si.length+g.forse.length/2}})
+  .filter(r=>all||r.g.si.length+r.g.forse.length>=N-1)
+  .sort((a,b)=>b.sc-a.sc||(a.d<b.d?-1:1));
+ const pr=cfg.membri.map(p=>`<span>${p} ${D.filter(d=>get(d,p).s).length}/${D.length}</span>`).join('');
+ return `<div class="pr">${pr}</div><label class="tg"><input type="checkbox" id="all" ${all?'checked':''}> Mostra tutte le date</label>`+
+  (L.map(r=>{const n=r.g.si.length,f=r.g.forse.length;
+   return `<div class="u ${n===N?'ok':n+f===N?'mid':''}"><div class="top"><b>${lab(r.d)}</b><span class="bd">${n}${f?'+'+f:''}/${N}</span></div><p>${r.o?'Dalle '+r.o:'Qualsiasi orario'}</p>`+
+   [['forse','Forse'],['no','No'],['x','Senza risposta']].map(([k,t])=>r.g[k].length?`<p class="m">${t}: ${r.g[k].join(', ')}</p>`:'').join('')+`</div>`}).join('')
+   ||`<p class="m">Nessuna data con almeno ${N-1} presenti.</p>`)}
+function render(){
+ $('#who').hidden=!me;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ $('#app').innerHTML=view==='utili'?utili():me?io():pick()}
+// ---- Azioni ----
+function set(d,s,o){const k=d+'|'+me;s?map[k]={s,o:o||''}:delete map[k];
+ const el=$('#r'+d);if(el)el.outerHTML=row(d);
+ const r={d,p:me,s,o:s?o||'':''};
+ q=q.then(()=>api.save(r)).then(()=>toast('Salvato')).catch(()=>toast('Non salvato: controlla la connessione e riprova',1))}
+function load(){return q.then(()=>api.load()).then(r=>{cfg=r.cfg;map={};r.rows.forEach(x=>x.s&&(map[x.d+'|'+x.p]={s:x.s,o:x.o||''}));
+ if(first){first=false;me=[u0,ls('band_nome')].find(n=>cfg.membri.includes(n))||null}render()}).catch(()=>toast('Impossibile caricare i dati',1))}
+$('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.p){me=D.p;ls('band_nome',me);return render()}
+ if(D.s){const c=get(D.d,me),ns=c.s===D.s?'':D.s;set(D.d,ns,ns==='no'?'':c.o)}
+ else if(D.o){const c=get(D.d,me);set(D.d,c.s,c.o===D.o?'':D.o)}};
+$('#app').onchange=e=>{if(e.target.id==='all'){all=e.target.checked;render()}};
+$('#who').onclick=()=>{me=null;ls('band_nome','');view='io';render()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();if(view==='utili')load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+load();
+</script>
+</body>
+</html>
