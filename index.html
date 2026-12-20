@@ -53,9 +53,9 @@ h2::first-letter{text-transform:uppercase}
 <div id="toast"></div>
 <script>
 // ---- Configurazione (usata solo nella versione Firebase; con Apps Script vale CFG di Code.gs) ----
-const CFG={membri:['Claudio','Membro 2','Membro 3','Membro 4','Membro 5'],orari:['17:00','18:00','19:00','20:00','21:00'],giorni:60,
-  firebaseUrl:'',   // es. https://nome-progetto-default-rtdb.europe-west1.firebasedatabase.app
-  codice:''};       // stringa casuale, uguale a quella nelle regole di Firebase
+const CFG={membri:['Biz','Frizz','Sam','Piraz','Leo'],orari:['17:00','18:00','19:00','20:00','21:00'],giorni:60,
+  firebaseUrl:'https://band-disponibilita-default-rtdb.europe-west1.firebasedatabase.app/',   // es. https://nome-progetto-default-rtdb.europe-west1.firebasedatabase.app
+  codice:'RY2c3gmJgjp4z5MQJ65x'};       // stringa casuale, uguale a quella nelle regole di Firebase
 // ---- Backend: Apps Script se disponibile, altrimenti Firebase REST ----
 const U0="<?!= utente ?>"; // sostituito da Apps Script; su hosting statico resta com'è
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
