@@ -6,15 +6,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Prove">
 <title>Disponibilità band</title>
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <style>
-:root{--bg:#eceff3;--fg:#151d27;--mut:#68737f;--card:#fff;--line:#d9dee5;--acc:#3d4fd6;--si:#1f9d63;--fo:#d9981a;--no:#c2453d;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--fg:#e9edf2;--mut:#8f9aa7;--card:#18202a;--line:#2b3541;--acc:#7a88ff}}
+:root{--bg:#eceff3;--fg:#151d27;--mut:#68737f;--card:rgba(255,255,255,.8);--navbg:rgba(236,239,243,.88);--logo:.28;--line:#d9dee5;--acc:#3d4fd6;--si:#1f9d63;--fo:#d9981a;--no:#c2453d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--fg:#e9edf2;--mut:#8f9aa7;--card:rgba(24,32,42,.8);--navbg:rgba(15,20,26,.88);--logo:.2;--line:#2b3541;--acc:#7a88ff}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 4px}
 h1{font-size:22px;margin:0}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;pointer-events:none;background:url(logo.png) center/min(100vw,640px) no-repeat;opacity:var(--logo)}
 button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
-nav{display:flex;gap:8px;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:2}
+nav{display:flex;gap:8px;padding:8px 16px;position:sticky;top:0;background:var(--navbg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2}
 nav button{flex:1;border-radius:22px}
 nav .on{background:var(--acc);border-color:var(--acc);color:#fff}
 main{padding:0 16px 90px}
@@ -60,14 +63,14 @@ const CFG={membri:['Biz','Frizz','Sam','Piraz','Leo'],giorni:60,
   firebaseUrl:'https://band-disponibilita-default-rtdb.europe-west1.firebasedatabase.app/',   // es. https://nome-progetto-default-rtdb.europe-west1.firebasedatabase.app
   codice:'RY2c3gmJgjp4z5MQJ65x'};       // stringa casuale, uguale a quella nelle regole di Firebase
 // Fasce orarie: nome e orari "dalle" selezionabili; nel weekend ogni giorno ha due righe di orari
-const FASCE={m:['Mattina',['09:00','10:00','11:00','12:00']],p:['Pomeriggio',['15:00','16:00','17:00','18:00']],s:['Sera',['19:00','20:00','21:00']]};
+const FASCE={m:['Mattina',['09:00','10:00','11:00','12:00','13:00']],p:['Pomeriggio',['14:00','15:00','16:00','17:00','18:00']],s:['Sera',['19:00','20:00','21:00','22:00']]};
 const GIORNO={0:'ps',1:'s',2:'s',3:'s',4:'s',5:'s',6:'ms'}; // fasce per giorno, 0 = domenica ... 6 = sabato
 // ---- Backend: Apps Script se disponibile, altrimenti Firebase REST ----
 const U0="<?!= utente ?>"; // sostituito da Apps Script; su hosting statico resta com'è
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const run=(f,a)=>new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[f](a));
-const FB=()=>`${CFG.firebaseUrl}/b/${CFG.codice}/r`;
+const FB=()=>`${CFG.firebaseUrl.replace(/\/+$/,'')}/b/${CFG.codice}/r`;
 const api=GAS?{load:()=>run('leggi'),save:r=>run('salva',r)}:{
  async load(){const x=await fetch(FB()+'.json');if(!x.ok)throw 0;const j=await x.json()||{},rows=[];
   for(const d in j)for(const k in j[d])rows.push({d,p:CFG.membri.find(m=>slug(m)===k)||k,s:j[d][k].s,o:j[d][k].o||''});
