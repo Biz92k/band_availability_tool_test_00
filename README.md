@@ -1,1 +1,1 @@
-# band_availabilty_tool_test_00
+# band_availability_tool_test_00
