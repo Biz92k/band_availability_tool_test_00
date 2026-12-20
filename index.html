@@ -23,6 +23,8 @@ h2::first-letter{text-transform:uppercase}
 .day,.u{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .we b{color:var(--acc)}
+.sl{color:var(--mut);font-size:14px}
+.wk{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;font-weight:600;margin:16px 0 6px}
 .st{display:flex;gap:6px}
 .st button{min-width:54px;padding:0 8px}
 .si.on{background:var(--si);border-color:var(--si);color:#fff}
@@ -53,9 +55,12 @@ h2::first-letter{text-transform:uppercase}
 <div id="toast"></div>
 <script>
 // ---- Configurazione (usata solo nella versione Firebase; con Apps Script vale CFG di Code.gs) ----
-const CFG={membri:['Biz','Frizz','Sam','Piraz','Leo'],orari:['17:00','18:00','19:00','20:00','21:00'],giorni:60,
+const CFG={membri:['Biz','Frizz','Sam','Piraz','Leo'],giorni:60,
   firebaseUrl:'https://band-disponibilita-default-rtdb.europe-west1.firebasedatabase.app/',   // es. https://nome-progetto-default-rtdb.europe-west1.firebasedatabase.app
   codice:'RY2c3gmJgjp4z5MQJ65x'};       // stringa casuale, uguale a quella nelle regole di Firebase
+// Fasce orarie: nome e orari "dalle" selezionabili. La sera usa la chiave data semplice, le altre aggiungono -m / -p
+const FASCE={m:['Mattina',['09:00','10:00','11:00','12:00']],p:['Pomeriggio',['15:00','16:00','17:00','18:00']],s:['Sera',['19:00','20:00','21:00']]};
+const GIORNO={0:'ps',1:'s',2:'s',3:'s',4:'s',5:'s',6:'ms'}; // fasce per giorno, 0 = domenica ... 6 = sabato
 // ---- Backend: Apps Script se disponibile, altrimenti Firebase REST ----
 const U0="<?!= utente ?>"; // sostituito da Apps Script; su hosting statico resta com'è
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
@@ -81,23 +86,29 @@ const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.s
 const u0=U0[0]==='<'?new URLSearchParams(location.search).get('u')||'':U0;
 function toast(m,e){const t=$('#toast');t.textContent=m;t.className='show'+(e?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',1800)}
 // ---- Viste ----
-function row(d){const c=get(d,me),dt=new Date(d+'T12:00'),we=[0,6].includes(dt.getDay());
+function row(d){const c=get(d,me),dt=new Date(d.slice(0,10)+'T12:00'),we=[0,6].includes(dt.getDay()),f=FASCE[d[11]||'s'];
  const b=(s,t)=>`<button class="${s} ${c.s===s?'on':''}" data-d="${d}" data-s="${s}">${t}</button>`;
- return `<div class="day${we?' we':''}" id="r${d}"><div class="top"><b>${fD.format(dt)}</b><div class="st">${b('si','Sì')}${b('forse','Forse')}${b('no','No')}</div></div>`+
-  (c.s==='si'||c.s==='forse'?`<div class="hrs">dalle ${cfg.orari.map(o=>`<button class="${c.o===o?'on':''}" data-d="${d}" data-o="${o}">${o}</button>`).join('')}</div>`:'')+`</div>`}
+ return `<div class="day${we?' we':''}" id="r${d}"><div class="top"><div><b>${fD.format(dt)}</b>${GIORNO[dt.getDay()].length>1?`<div class="sl">${f[0]}</div>`:''}</div><div class="st">${b('si','Sì')}${b('forse','Forse')}${b('no','No')}</div></div>`+
+  (c.s==='si'||c.s==='forse'?`<div class="hrs">dalle ${f[1].map(o=>`<button class="${c.o===o?'on':''}" data-d="${d}" data-o="${o}">${o.replace(/^0/,'')}</button>`).join('')}</div>`:'')+`</div>`}
 const pick=()=>`<h2>Chi sei?</h2>`+cfg.membri.map(m=>`<div class="day"><button class="full" data-p="${m}">${m}</button></div>`).join('');
-function io(){let m='';return days().map(x=>{const mm=fM.format(x),t=mm===m?'':`<h2>${mm}</h2>`;m=mm;return t+row(iso(x))}).join('')}
+const slots=x=>[...GIORNO[x.getDay()]].map(c=>iso(x)+(c==='s'?'':'-'+c));
+const nm=k=>{const x=new Date(k.slice(0,10)+'T12:00');return lab(k.slice(0,10))+(GIORNO[x.getDay()].length>1?', '+FASCE[k[11]||'s'][0].toLowerCase():'')};
+const wk=x=>{const t=new Date(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)};
+const fR=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'});
+function rng(x){const a=new Date(x);a.setDate(a.getDate()-((a.getDay()+6)%7));const b=new Date(a);b.setDate(a.getDate()+6);return a.getMonth()===b.getMonth()?`${a.getDate()}–${fR.format(b)}`:`${fR.format(a)} – ${fR.format(b)}`}
+function io(){let m='';return days().map((x,i)=>{const mm=fM.format(x),mo=mm===m?'':`<h2>${mm}</h2>`;m=mm;
+ const w=i===0||x.getDay()===1?`<div class="wk"><span>Settimana ${wk(x)}</span><span>${rng(x)}</span></div>`:'';return mo+w+slots(x).map(k=>row(k)).join('')}).join('')}
 function utili(){
- const N=cfg.membri.length,D=days().map(iso);
- const L=D.map(d=>{const g={si:[],forse:[],no:[],x:[]};cfg.membri.forEach(p=>g[get(d,p).s||'x'].push(p));
+ const N=cfg.membri.length,D=days().flatMap(slots);
+ const L=D.map((d,i)=>{const g={si:[],forse:[],no:[],x:[]};cfg.membri.forEach(p=>g[get(d,p).s||'x'].push(p));
   const o=[...g.si,...g.forse].map(p=>get(d,p).o).filter(Boolean).sort().pop()||'';
-  return{d,g,o,sc:g.si.length+g.forse.length/2}})
+  return{d,i,g,o,sc:g.si.length+g.forse.length/2}})
   .filter(r=>all||r.g.si.length+r.g.forse.length>=N-1)
-  .sort((a,b)=>b.sc-a.sc||(a.d<b.d?-1:1));
+  .sort((a,b)=>b.sc-a.sc||a.i-b.i);
  const pr=cfg.membri.map(p=>`<span>${p} ${D.filter(d=>get(d,p).s).length}/${D.length}</span>`).join('');
  return `<div class="pr">${pr}</div><label class="tg"><input type="checkbox" id="all" ${all?'checked':''}> Mostra tutte le date</label>`+
   (L.map(r=>{const n=r.g.si.length,f=r.g.forse.length;
-   return `<div class="u ${n===N?'ok':n+f===N?'mid':''}"><div class="top"><b>${lab(r.d)}</b><span class="bd">${n}${f?'+'+f:''}/${N}</span></div><p>${r.o?'Dalle '+r.o:'Qualsiasi orario'}</p>`+
+   return `<div class="u ${n===N?'ok':n+f===N?'mid':''}"><div class="top"><b>${nm(r.d)}</b><span class="bd">${n}${f?'+'+f:''}/${N}</span></div><p>${r.o?'Dalle '+r.o.replace(/^0/,''):'Qualsiasi orario'}</p>`+
    [['forse','Forse'],['no','No'],['x','Senza risposta']].map(([k,t])=>r.g[k].length?`<p class="m">${t}: ${r.g[k].join(', ')}</p>`:'').join('')+`</div>`}).join('')
    ||`<p class="m">Nessuna data con almeno ${N-1} presenti.</p>`)}
 function render(){
