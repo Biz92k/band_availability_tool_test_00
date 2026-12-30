@@ -69,12 +69,19 @@ button:disabled{opacity:.4}
 .cn{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .cn b{text-transform:capitalize;font-size:17px}
 .cn button{width:44px;font-size:20px;padding:0}
-.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cg{display:grid;grid-template-columns:22px repeat(7,1fr);gap:4px}
+.wn{align-self:center;font-size:11px}
+.cal .u{margin:10px 0 0}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:6px 2px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.pl{min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#101820}
 .cg em{font-style:normal;color:var(--mut);font-size:12px;text-align:center}
 .cl{aspect-ratio:1;min-height:0;padding:0;border-radius:8px;font-size:14px;display:flex;align-items:center;justify-content:center}
 .cl[style]{color:#101820;border-color:transparent}
 .cl.pa{opacity:.3}
 .td span{background:var(--blu);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.cl.sel{border:2px solid var(--fg)}
+.u:not([style]) .bd{color:var(--fg)}
 #opt{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:flex-end}
 #opt[hidden]{display:none}
 .sheet{background:var(--bg);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
@@ -115,7 +122,7 @@ const api=GAS?{load:()=>run('leggi'),save:r=>run('salva',r)}:{
  async save(r){const x=await fetch(`${FB()}/${r.d}/${slug(r.p)}.json`,{method:'PUT',body:JSON.stringify(r.s?{s:r.s,o:r.o,t:Date.now()}:null)});if(!x.ok)throw 0}
 };
 // ---- Stato e utilità ----
-let cfg=CFG,map={},me=null,view='io',all=false,first=true,q=Promise.resolve(),tt,calM=null,openM=null,tg=new Set(),opt={},ver=0,oq=Promise.resolve(),ov=0,calO=null;
+let cfg=CFG,map={},me=null,view='io',all=false,first=true,q=Promise.resolve(),tt,calM=null,openM=null,tg=new Set(),opt={},ver=0,oq=Promise.resolve(),ov=0,calO=null,selD=null;
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -144,28 +151,37 @@ const fas=(d,g,k)=>{const L=FASCE[k][1],A=[],S=[];
  g.si.forEach(p=>{const s=(get(d,p).o||'').split(',').filter(Boolean);if(!s.length)A.push(p);else{const m=s.filter(x=>L.includes(x));if(m.length){A.push(p);S.push(...m)}}});
  return{a:A.length,o:S.sort().pop()||''}};
 const MIN=()=>Math.floor(cfg.membri.length/2)+1;
-const heat=n=>{const N=cfg.membri.length,m=MIN();return n>=m?`hsl(${Math.round(140-92*(N>m?(N-n)/(N-m):0))} 70% 48%)`:''};
+const heat=n=>{const N=cfg.membri.length;return n<MIN()?'':n===N?'hsl(140 70% 48%)':n===N-1?'hsl(50 90% 52%)':'hsl(28 85% 55%)'};
 const mk=d=>d.slice(0,7),shift=(k,n)=>{const d=new Date(k+'-01T12:00');d.setMonth(d.getMonth()+n);return mk(iso(d))};
 const stat=d=>{const g={si:[],forse:[],no:[],x:[]};cfg.membri.forEach(p=>g[get(d,p).s||'x'].push(p));return{d,g,n:g.si.length}};
-function cal(){
- const D=days().map(iso),T=D[0],E=D[D.length-1],k=calM,[y,m]=k.split('-').map(Number),f=new Date(y,m-1,1,12);
- let c='<i></i>'.repeat((f.getDay()+6)%7);
- for(let d=1,nd=new Date(y,m,0).getDate();d<=nd;d++){const s=`${k}-${pad(d)}`,ok=s>=T&&s<=E,h=ok?heat(stat(s).n):'';
-  c+=`<button class="cl${s<T?' pa':''}${s===T?' td':''}" ${ok?`data-c="${s}"`:'disabled'}${h?` style="background:${h}"`:''}><span>${d}</span></button>`}
+function cal(det){
+ const T=iso(new Date()),E=days().map(iso).pop(),N=cfg.membri.length,k=calM,[y,m]=k.split('-').map(Number),f=new Date(y,m-1,1,12),off=(f.getDay()+6)%7,nd=new Date(y,m,0).getDate();
  if(calO===null)calO=ls('band_calopen')!=='0';
  const hd=`<button class="mh${calO?' on':''}" data-cv="1" aria-expanded="${calO}"><span>Calendario</span><i>▾</i></button>`;
  if(!calO)return hd;
- return hd+`<div class="cal"><div class="cn"><button data-nav="-1" ${k<=mk(T)?'disabled':''}>‹</button><b>${fM.format(f)}</b><button data-nav="1" ${k>=mk(E)?'disabled':''}>›</button></div><div class="cg">${[...'LMMGVSD'].map(x=>`<em>${x}</em>`).join('')}${c}</div></div>`}
+ let c='';
+ for(let i=0;i<off+nd;i++){const d=i-off+1;
+  if(i%7===0)c+=`<em class="wn">${wk(new Date(y,m-1,d,12))}</em>`;
+  if(d<1){c+='<i></i>';continue}
+  const s=`${k}-${pad(d)}`,n=s>=T&&s<=E?stat(s).n:0,h=n>=N-1?heat(n):'';
+  c+=`<button class="cl${s<T?' pa':''}${s===T?' td':''}${s===selD?' sel':''}" data-c="${s}"${h?` style="background:${h}"`:''}><span>${d}</span></button>`}
+ return hd+`<div class="cal"><div class="cn"><button data-nav="-1" ${k<=mk(T)?'disabled':''}>‹</button><b>${fM.format(f)}</b><button data-nav="1" ${k>=mk(E)?'disabled':''}>›</button></div><div class="cg"><em></em>${[...'LMMGVSD'].map(x=>`<em>${x}</em>`).join('')}${c}</div>${det}</div>`}
 function utili(){
- const N=cfg.membri.length,m0=MIN(),D=days().map(iso),T=D[0],M={};
+ const N=cfg.membri.length,m0=MIN(),D=days().map(iso),T=D[0],E=D[D.length-1],M={},tiers=[];
+ for(let n=N;n>=m0;n--)tiers.push(n);
  calM=calM&&calM>=mk(T)?calM:mk(T);openM=openM||new Set([mk(T)]);
  D.map(stat).filter(r=>r.n>=(all?1:m0)).forEach(r=>(M[mk(r.d)]=M[mk(r.d)]||[]).push(r));
  const pr=cfg.membri.map(p=>`<span>${p} ${D.filter(d=>get(d,p).s).length}/${D.length}</span>`).join('');
- const card=r=>{const f=r.g.forse,h=heat(r.n),F=[...GIORNO[new Date(r.d+'T12:00').getDay()]];
+ const card=(r,det)=>{const f=r.g.forse,h=heat(r.n),F=[...GIORNO[new Date(r.d+'T12:00').getDay()]];
+  const si=r.g.si.map(p=>{const o=(get(r.d,p).o||'').split(',').filter(Boolean).map(x=>x.replace(/^0/,''));return o.length?`${p} (${o.join(', ')})`:p});
   const info=F.map(k=>{const x=fas(r.d,r.g,k),z=x.o?'dalle '+x.o.replace(/^0/,''):'qualsiasi orario';return F.length>1?`${FASCE[k][0]}: ${x.a}/${N}, ${z}`:z[0].toUpperCase()+z.slice(1)}).map(t=>`<p>${t}</p>`).join('');
-  return `<div class="u" id="u${r.d}"${h?` style="--c:${h}"`:''}><div class="top"><b>${lab(r.d)}</b><span class="bd">${r.n}/${N}</span></div>${f.length?`<p class="fo">+ ${f.join(', ')} in forse</p>`:''}${info}${r.g.no.length?`<p class="m">No: ${r.g.no.join(', ')}</p>`:''}${r.g.x.length?`<p class="m">Mancano: ${r.g.x.join(', ')}</p>`:''}</div>`};
- const sec=k=>{const L=M[k]||[],o=openM.has(k);return `<div class="ms"><button class="mh${o?' on':''}" data-m="${k}"><span>${fM.format(new Date(k+'-01T12:00'))}</span><small>${L.length?L.length+(L.length===1?' data':' date'):'nessuna'}</small><i>▾</i></button>${o?L.map(card).join('')||`<p class="m">Nessuna data con almeno ${m0} presenti.</p>`:''}</div>`};
- return (opt.cal==='1'?cal():'')+`<div class="pr">${pr}</div><label class="tg"><input type="checkbox" id="all" ${all?'checked':''}> Mostra anche le date con meno di ${m0} presenti</label>`+[...new Set(D.map(mk))].map(sec).join('')}
+  return `<div class="u"${h?` style="--c:${h}"`:''}><div class="top"><b>${lab(r.d)}</b><span class="bd">${r.n}/${N}</span></div>${det?`<p><b>Sì:</b> ${si.join(', ')||'nessuno'}</p>`:''}${f.length?`<p class="fo">+ ${f.join(', ')} in forse</p>`:''}${r.n?info:''}${r.g.no.length?`<p class="m">No: ${r.g.no.join(', ')}</p>`:''}${r.g.x.length?`<p class="m">Mancano: ${r.g.x.join(', ')}</p>`:''}</div>`};
+ const sec=k=>{const L=M[k]||[],o=openM.has(k);let tot=0;
+  const pl=tiers.map(n=>{const c=L.filter(r=>r.n===n).length;tot+=c;return c?`<b class="pl" style="background:${heat(n)}" title="${n}/${N}">${c}</b>`:''}).join('');
+  return `<div class="ms"><button class="mh${o?' on':''}" data-m="${k}"><span>${fM.format(new Date(k+'-01T12:00'))}</span>${pl}<small>${tot?tot+(tot===1?' data':' date'):'nessuna'}</small><i>▾</i></button>${o?L.map(r=>card(r)).join('')||`<p class="m">Nessuna data con almeno ${m0} presenti.</p>`:''}</div>`};
+ const det=!selD?'':selD>E?`<p class="m">${lab(selD)}: non ancora compilabile.</p>`:card(stat(selD),true);
+ const leg=`<div class="leg">${tiers.map(n=>`<span><i style="background:${heat(n)}"></i>${n}/${N}</span>`).join('')}</div>`;
+ return (opt.cal==='1'?cal(det):'')+`<div class="pr">${pr}</div><label class="tg"><input type="checkbox" id="all" ${all?'checked':''}> Mostra anche le date con meno di ${m0} presenti</label>`+leg+[...new Set(D.map(mk))].map(sec).join('')}
 function render(){
  $('#who').hidden=!me;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -184,8 +200,8 @@ $('#app').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
  else if(D.o){const c=get(D.d,me);set(D.d,c.s,tog(c.o,D.o,D.d))}
  else if(D.cv){calO=!calO;ls('band_calopen',calO?'1':'0');render()}
  else if(D.m){openM.has(D.m)?openM.delete(D.m):openM.add(D.m);render()}
- else if(D.nav){calM=shift(calM,+D.nav);render()}
- else if(D.c){openM.add(mk(D.c));render();const el=$('#u'+D.c);if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}};
+ else if(D.nav){calM=shift(calM,+D.nav);selD=null;render()}
+ else if(D.c){selD=selD===D.c?null:D.c;render()}};
 $('#app').onchange=e=>{if(e.target.id==='all'){all=e.target.checked;render()}};
 $('#who').onclick=()=>{me=null;ls('band_nome','');view='io';render()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();if(view==='utili')load()});
